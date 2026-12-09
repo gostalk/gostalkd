@@ -33,7 +33,6 @@ func (item *Item) Index() int {
 type Heap struct {
 	heap *mHeap
 }
-
 type lessFn func(i, j *Item) bool
 type setPosFn func(item *Item, i int)
 
@@ -50,12 +49,13 @@ func NewHeap() *Heap {
 
 // SetLessFn
 func (h *Heap) SetLessFn(less lessFn) {
-	h.heap.less = &less
+	h.heap.less = less
 }
 
 // SetPosFn
 func (h *Heap) SetPosFn(setPos setPosFn) {
-	h.heap.setPos = &setPos
+	h.heap.setPos = setPos
+	h.heap.setPosConfigured = true
 }
 
 // Len
@@ -65,16 +65,11 @@ func (h *Heap) Len() int {
 
 // Set
 func (h *Heap) Set(k int, i *Item) {
-	if h.heap.setPos == nil {
-		return
-	}
-	if k < 0 || k >= len(h.heap.items) {
+	if k < 0 || k >= len(h.heap.items) || !h.heap.setPosConfigured {
 		return
 	}
 	h.heap.items[k].Value = i.Value
-	if h.heap.setPos != nil {
-		(*h.heap.setPos)(i, k)
-	}
+	h.heap.setPos(i, k)
 }
 
 func (h *Heap) Push(item *Item) bool {
@@ -113,8 +108,9 @@ func (h *Heap) Remove(idx int) *Item {
 type mHeap struct {
 	items []*Item
 
-	less   *lessFn
-	setPos *setPosFn
+	less             lessFn
+	setPos           setPosFn
+	setPosConfigured bool // Distinguishes an explicit nil callback from an unset one.
 }
 
 func (h mHeap) Len() int {
@@ -122,7 +118,7 @@ func (h mHeap) Len() int {
 }
 
 func (h mHeap) Less(i, j int) bool {
-	return (*h.less)(h.items[i], h.items[j])
+	return h.less(h.items[i], h.items[j])
 }
 
 func (h mHeap) Swap(i, j int) {
