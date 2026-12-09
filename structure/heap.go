@@ -50,12 +50,12 @@ func NewHeap() *Heap {
 
 // SetLessFn
 func (h *Heap) SetLessFn(less lessFn) {
-	h.heap.less = &less
+	h.heap.less = less
 }
 
 // SetPosFn
 func (h *Heap) SetPosFn(setPos setPosFn) {
-	h.heap.setPos = &setPos
+	h.heap.setPos = setPos
 }
 
 // Len
@@ -72,9 +72,7 @@ func (h *Heap) Set(k int, i *Item) {
 		return
 	}
 	h.heap.items[k].Value = i.Value
-	if h.heap.setPos != nil {
-		(*h.heap.setPos)(i, k)
-	}
+	h.heap.setPos(i, k)
 }
 
 func (h *Heap) Push(item *Item) bool {
@@ -113,8 +111,8 @@ func (h *Heap) Remove(idx int) *Item {
 type mHeap struct {
 	items []*Item
 
-	less   *lessFn
-	setPos *setPosFn
+	less   lessFn
+	setPos setPosFn
 }
 
 func (h mHeap) Len() int {
@@ -122,7 +120,7 @@ func (h mHeap) Len() int {
 }
 
 func (h mHeap) Less(i, j int) bool {
-	return (*h.less)(h.items[i], h.items[j])
+	return h.less(h.items[i], h.items[j])
 }
 
 func (h mHeap) Swap(i, j int) {
