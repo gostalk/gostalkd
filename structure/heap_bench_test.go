@@ -80,6 +80,30 @@ func TestHeapSetWithoutPositionCallback(t *testing.T) {
 	}
 }
 
+func TestHeapSetWithNilPositionCallback(t *testing.T) {
+	h := structure.NewHeap()
+	stored := &structure.Item{Value: 1}
+	replacement := &structure.Item{Value: 2}
+	h.Push(stored)
+	h.SetPosFn(nil)
+
+	h.Set(-1, replacement)
+	h.Set(h.Len(), replacement)
+	if got := stored.Value; got != 1 {
+		t.Fatalf("stored value after invalid indices = %v, want 1", got)
+	}
+
+	defer func() {
+		if recover() == nil {
+			t.Error("Set with an explicitly nil position callback did not panic")
+		}
+		if got := stored.Value; got != replacement.Value {
+			t.Errorf("stored value after Set = %v, want %v", got, replacement.Value)
+		}
+	}()
+	h.Set(0, replacement)
+}
+
 func TestHeapSetPositionCallback(t *testing.T) {
 	h := structure.NewHeap()
 	h.SetLessFn(heapLessInt)

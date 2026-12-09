@@ -55,6 +55,7 @@ func (h *Heap) SetLessFn(less lessFn) {
 // SetPosFn
 func (h *Heap) SetPosFn(setPos setPosFn) {
 	h.heap.setPos = setPos
+	h.heap.setPosConfigured = true
 }
 
 // Len
@@ -64,7 +65,7 @@ func (h *Heap) Len() int {
 
 // Set
 func (h *Heap) Set(k int, i *Item) {
-	if k < 0 || k >= len(h.heap.items) || h.heap.setPos == nil {
+	if k < 0 || k >= len(h.heap.items) || !h.heap.setPosConfigured {
 		return
 	}
 	h.heap.items[k].Value = i.Value
@@ -107,8 +108,9 @@ func (h *Heap) Remove(idx int) *Item {
 type mHeap struct {
 	items []*Item
 
-	less   lessFn
-	setPos setPosFn
+	less             lessFn
+	setPos           setPosFn
+	setPosConfigured bool // Distinguishes an explicit nil callback from an unset one.
 }
 
 func (h mHeap) Len() int {
