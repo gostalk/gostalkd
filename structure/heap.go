@@ -117,15 +117,15 @@ type mHeap struct {
 	setPos *setPosFn
 }
 
-func (h mHeap) Len() int {
+func (h *mHeap) Len() int {
 	return len(h.items)
 }
 
-func (h mHeap) Less(i, j int) bool {
+func (h *mHeap) Less(i, j int) bool {
 	return (*h.less)(h.items[i], h.items[j])
 }
 
-func (h mHeap) Swap(i, j int) {
+func (h *mHeap) Swap(i, j int) {
 	h.items[i], h.items[j] = h.items[j], h.items[i]
 	h.items[i].index = i
 	h.items[j].index = j
