@@ -159,3 +159,60 @@ func TestHeap_Remove(t *testing.T) {
 
 	t.Logf("value: %#v", h.Take(1))
 }
+
+func TestHeap_RemoveNonRootAndDrain(t *testing.T) {
+	h := structure.NewHeap()
+	h.SetLessFn(func(i, j *structure.Item) bool {
+		return i.Value.(*TestHeapValue).pri < j.Value.(*TestHeapValue).pri
+	})
+
+	items := make([]*structure.Item, 5)
+	for i := range items {
+		items[i] = &structure.Item{Value: &TestHeapValue{pri: i + 1}}
+		h.Push(items[i])
+	}
+
+	// Removing slot 1 replaces priority 2 with priority 5, which must sink below priority 4.
+	removed, moved := items[1], items[3]
+	before := moved.Index()
+	if got := h.Remove(1); got != removed {
+		t.Fatalf("Remove(1) = %p, want %p", got, removed)
+	}
+	if got := removed.Index(); got != -1 {
+		t.Fatalf("removed item index = %d, want -1", got)
+	}
+	if moved.Index() == before {
+		t.Fatalf("priority 4 stayed at index %d after removal", before)
+	}
+	if got, want := h.Len(), len(items)-1; got != want {
+		t.Fatalf("heap length after removal = %d, want %d", got, want)
+	}
+	for slot := 0; slot < h.Len(); slot++ {
+		item := h.Take(slot)
+		if item == nil {
+			t.Fatalf("Take(%d) returned nil", slot)
+		}
+		if index := item.Index(); index != slot {
+			t.Errorf("item in slot %d has index %d", slot, index)
+		}
+		if got := h.Take(item.Index()); got != item {
+			t.Errorf("Take(Index()) for slot %d = %p, want %p", slot, got, item)
+		}
+	}
+
+	for _, want := range items {
+		if want == removed {
+			continue
+		}
+		got := h.Pop()
+		if got != want {
+			t.Fatalf("Pop() = %p, want %p (priority %d)", got, want, want.Value.(*TestHeapValue).pri)
+		}
+		if index := got.Index(); index != -1 {
+			t.Errorf("popped item index = %d, want -1", index)
+		}
+	}
+	if got := h.Len(); got != 0 {
+		t.Errorf("heap length after draining = %d, want 0", got)
+	}
+}
