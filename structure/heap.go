@@ -64,13 +64,11 @@ func (h *Heap) Len() int {
 
 // Set
 func (h *Heap) Set(k int, i *Item) {
-	if k < 0 || k >= len(h.heap.items) {
+	if k < 0 || k >= len(h.heap.items) || h.heap.setPos == nil {
 		return
 	}
 	h.heap.items[k].Value = i.Value
-	if h.heap.setPos != nil {
-		h.heap.setPos(i, k)
-	}
+	h.heap.setPos(i, k)
 }
 
 func (h *Heap) Push(item *Item) bool {

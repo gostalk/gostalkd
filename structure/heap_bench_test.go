@@ -75,8 +75,8 @@ func TestHeapSetWithoutPositionCallback(t *testing.T) {
 	if got := h.Take(1); got != stored || got.Index() != 1 {
 		t.Fatalf("item at position 1 = %v, want original item with index 1", got)
 	}
-	if got := stored.Value; got != 3 {
-		t.Fatalf("stored value = %v, want 3", got)
+	if got := stored.Value; got != 2 {
+		t.Fatalf("stored value = %v, want 2", got)
 	}
 }
 
