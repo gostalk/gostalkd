@@ -63,6 +63,23 @@ func TestHeapPushPopOrderAndIndices(t *testing.T) {
 	}
 }
 
+func TestHeapSetWithoutPositionCallback(t *testing.T) {
+	h := structure.NewHeap()
+	h.SetLessFn(heapLessInt)
+	h.Push(&structure.Item{Value: 1})
+	stored := &structure.Item{Value: 2}
+	h.Push(stored)
+
+	h.Set(1, &structure.Item{Value: 3})
+
+	if got := h.Take(1); got != stored || got.Index() != 1 {
+		t.Fatalf("item at position 1 = %v, want original item with index 1", got)
+	}
+	if got := stored.Value; got != 3 {
+		t.Fatalf("stored value = %v, want 3", got)
+	}
+}
+
 func TestHeapSetPositionCallback(t *testing.T) {
 	h := structure.NewHeap()
 	h.SetLessFn(heapLessInt)

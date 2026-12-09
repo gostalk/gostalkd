@@ -33,7 +33,6 @@ func (item *Item) Index() int {
 type Heap struct {
 	heap *mHeap
 }
-
 type lessFn func(i, j *Item) bool
 type setPosFn func(item *Item, i int)
 
@@ -65,14 +64,13 @@ func (h *Heap) Len() int {
 
 // Set
 func (h *Heap) Set(k int, i *Item) {
-	if h.heap.setPos == nil {
-		return
-	}
 	if k < 0 || k >= len(h.heap.items) {
 		return
 	}
 	h.heap.items[k].Value = i.Value
-	h.heap.setPos(i, k)
+	if h.heap.setPos != nil {
+		h.heap.setPos(i, k)
+	}
 }
 
 func (h *Heap) Push(item *Item) bool {
