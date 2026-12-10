@@ -3,7 +3,9 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
+//
 //     http://www.apache.org/licenses/LICENSE-2.0
+//
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -68,6 +70,40 @@ func TestHeap_Pop(t *testing.T) {
 	v2 := h.Pop()
 	t.Logf("value: %#v, index=%d", v1.Value, v1.Index())
 	t.Logf("value: %#v, index=%d", v2.Value, v2.Index())
+}
+
+func TestHeap_PopDuplicatePriorities(t *testing.T) {
+	h := structure.NewHeap()
+	h.SetLessFn(func(i, j *structure.Item) bool {
+		return i.Value.(*TestHeapValue).pri > j.Value.(*TestHeapValue).pri
+	})
+
+	remaining := make(map[*structure.Item]struct{})
+	for _, pri := range []int{3, 1, 3, 2, 1} {
+		item := &structure.Item{Value: &TestHeapValue{pri: pri}}
+		remaining[item] = struct{}{}
+		h.Push(item)
+	}
+
+	for i, want := range []int{3, 3, 2, 1, 1} {
+		if h.Len() == 0 {
+			t.Fatalf("heap is empty before pop %d", i+1)
+		}
+		item := h.Pop()
+		if _, ok := remaining[item]; !ok {
+			t.Fatalf("pop %d returned unexpected or repeated item %p", i+1, item)
+		}
+		delete(remaining, item)
+		if got := item.Value.(*TestHeapValue).pri; got != want {
+			t.Errorf("pop %d priority = %d, want %d", i+1, got, want)
+		}
+		if got := item.Index(); got != -1 {
+			t.Errorf("pop %d item index = %d, want -1", i+1, got)
+		}
+	}
+	if got := h.Len(); got != 0 {
+		t.Errorf("heap length after draining = %d, want 0", got)
+	}
 }
 
 func TestHeap_Take(t *testing.T) {
