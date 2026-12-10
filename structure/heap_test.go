@@ -3,9 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
-//
 //     http://www.apache.org/licenses/LICENSE-2.0
-//
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -97,6 +95,67 @@ func TestHeap_Take(t *testing.T) {
 	v1 := h.Pop()
 	t.Logf("value: %#v, index=%d", v1.Value, v1.Index())
 	t.Logf("value: %#v, index=%d", h.Take().Value, h.Take().Index())
+}
+
+func TestHeap_TakeLookupContract(t *testing.T) {
+	h := structure.NewHeap()
+	if got := h.Take(); got != nil {
+		t.Fatalf("Take() on empty heap = %p, want nil", got)
+	}
+	h.SetLessFn(func(i, j *structure.Item) bool {
+		return i.Value.(*TestHeapValue).pri < j.Value.(*TestHeapValue).pri
+	})
+
+	items := []*structure.Item{
+		{Value: &TestHeapValue{pri: 1}},
+		{Value: &TestHeapValue{pri: 2}},
+	}
+	for _, item := range items {
+		h.Push(item)
+	}
+	n := h.Len()
+	if n != len(items) {
+		t.Fatalf("Len() after push = %d, want %d", n, len(items))
+	}
+
+	assertUnchanged := func(t *testing.T) {
+		t.Helper()
+		if got := h.Len(); got != n {
+			t.Fatalf("Len() = %d, want %d", got, n)
+		}
+		if got := h.Take(); got != items[0] {
+			t.Fatalf("Take() = %p, want root %p", got, items[0])
+		}
+		for slot, item := range items {
+			if got := item.Index(); got != slot {
+				t.Errorf("item %p has index %d, want %d", item, got, slot)
+			}
+		}
+	}
+
+	assertUnchanged(t)
+	if got := h.Take(1); got != items[1] {
+		t.Fatalf("Take(1) = %p, want %p", got, items[1])
+	}
+	assertUnchanged(t)
+
+	for _, index := range []int{-1, n, n + 1} {
+		if got := h.Take(index); got != nil {
+			t.Fatalf("Take(%d) = %p, want nil", index, got)
+		}
+		assertUnchanged(t)
+	}
+
+	t.Run("only_first_index", func(t *testing.T) {
+		if got := h.Take(1, n); got != items[1] {
+			t.Fatalf("Take(1, %d) = %p, want %p", n, got, items[1])
+		}
+		assertUnchanged(t)
+		if got := h.Take(n, 1); got != nil {
+			t.Fatalf("Take(%d, 1) = %p, want nil", n, got)
+		}
+		assertUnchanged(t)
+	})
 }
 
 func TestHeap_Set(t *testing.T) {
