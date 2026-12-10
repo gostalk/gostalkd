@@ -46,6 +46,43 @@ func TestHeap_Push(t *testing.T) {
 	})
 }
 
+func TestHeap_PushBubblesAcrossTwoLevels(t *testing.T) {
+	h := structure.NewHeap()
+	h.SetLessFn(func(i, j *structure.Item) bool {
+		return i.Value.(*TestHeapValue).pri < j.Value.(*TestHeapValue).pri
+	})
+
+	priorities := [...]int{10, 20, 30, 40, 50, 60, 5}
+	var items [len(priorities)]*structure.Item
+	for i, pri := range priorities {
+		items[i] = &structure.Item{Value: &TestHeapValue{pri: pri}}
+		h.Push(items[i])
+	}
+
+	if got := h.Len(); got != len(items) {
+		t.Fatalf("Len() after push = %d, want %d", got, len(items))
+	}
+	if got := h.Take(); got != items[6] {
+		t.Fatalf("Take() = %p, want inserted minimum %p", got, items[6])
+	}
+
+	// Priority 5 bubbles from slot 6 through slot 2 to the root.
+	// Priorities 10 and 30 move to slots 2 and 6, and all other items stay put.
+	for slot, insertedAt := range [...]int{6, 1, 0, 3, 4, 5, 2} {
+		item := items[insertedAt]
+		if got := h.Take(slot); got != item {
+			t.Errorf("Take(%d) = %p, want %p (priority %d)", slot, got, item, priorities[insertedAt])
+		}
+		index := item.Index()
+		if index != slot {
+			t.Errorf("priority %d has index %d, want %d", priorities[insertedAt], index, slot)
+		}
+		if got := h.Take(index); got != item {
+			t.Errorf("Take(Index()) for priority %d = %p, want %p", priorities[insertedAt], got, item)
+		}
+	}
+}
+
 func TestHeap_Pop(t *testing.T) {
 	h := structure.NewHeap()
 	h.SetLessFn(func(i, j *structure.Item) bool {
